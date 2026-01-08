@@ -52,29 +52,31 @@ function updateGlobalStats() {
 function render(data) {
   const container = $('#main-content');
   clearElement(container);
-
+  if (data.length === 0) {
+    container.innerHTML = '<div class="text-center mt-5 text-muted">Нічого не знайдено за вашим запитом...</div>';
+    return;
+  }
   data.forEach(survey => {
-    const col = createElement('div', ['col-12', 'col-md-8', 'col-lg-6', 'col-xl-4']);
+    const col = createElement('div', ['col-12', 'col-md-8', 'col-lg-6', 'col-xl-5']);
     const card = createElement('div', ['card', 'h-100', 'shadow-sm', 'border-0']);
-    const body = createElement('div', ['card-body']);
+    const body = createElement('div', ['card-body', 'p-4']); 
     
     body.innerHTML = `
       <span class="badge bg-light text-primary mb-2">${survey.category}</span>
-      <h5 class="card-title">${survey.title}</h5>
+      <h4 class="card-title">${survey.title}</h4>
       <p class="card-text text-muted small">${survey.description}</p>
     `;
 
     const optionsContainer = createElement('div', ['d-grid', 'gap-2', 'mt-3']);
     
     survey.options.forEach(opt => {
-      const btn = createElement('button', ['btn', 'btn-outline-primary', 'btn-sm', 'd-flex', 'justify-content-between']);
-      btn.innerHTML = `<span>${opt.text}</span> <span class="fw-bold">${opt.votes}</span>`;
+      const btn = createElement('button', ['btn', 'btn-outline-primary', 'py-2', 'd-flex', 'justify-content-between', 'align-items-center']);
+      btn.innerHTML = `<span>${opt.text}</span> <span class="badge bg-primary rounded-pill">${opt.votes}</span>`;
       
-      // обробка події голосування (Розділ 3)
       btn.addEventListener('click', () => {
         opt.votes++;
         updateGlobalStats();
-        render(data); // перемальовуємо інтерфейс з новими даними
+        render(data); 
       });
       
       appendChildren(optionsContainer, btn);
