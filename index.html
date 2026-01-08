@@ -8,16 +8,25 @@
 </head>
 <body class="bg-light">
   <div id="app">
-    <nav class="navbar navbar-dark bg-primary mb-4">
+    <nav class="navbar navbar-dark bg-primary mb-4 shadow">
       <div class="container">
         <span class="navbar-brand mb-0 h1">Survey System</span>
-        <button class="btn btn-outline-light" id="create-survey-btn">Створити опитування</button>
+        <div class="d-flex">
+          <input type="text" id="search-input" class="form-control me-2" placeholder="Пошук за назвою або категорією...">
+          <button class="btn btn-outline-light" id="create-survey-btn">Створити</button>
+        </div>
       </div>
     </nav>
     
     <div class="container">
-      <div id="main-content" class="row g-4">
+      <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body bg-white rounded">
+          <h6 class="text-muted mb-1">Аналітика системи:</h6>
+          <div class="h4 mb-0 text-primary" id="total-stats">Всього голосів: 0</div>
         </div>
+      </div>
+
+      <div id="main-content" class="row g-4"></div>
     </div>
   </div>
 
