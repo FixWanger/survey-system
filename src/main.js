@@ -54,7 +54,7 @@ function render(data) {
   clearElement(container);
 
   data.forEach(survey => {
-    const col = createElement('div', ['col-md-6', 'col-lg-4']);
+    const col = createElement('div', ['col-12', 'col-md-8', 'col-lg-6', 'col-xl-4']);
     const card = createElement('div', ['card', 'h-100', 'shadow-sm', 'border-0']);
     const body = createElement('div', ['card-body']);
     
