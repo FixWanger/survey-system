@@ -1,49 +1,26 @@
 import './style.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { createElement, appendChildren, clearElement, $ } from './utils/dom';
-import { LocalStorageManager } from './modules/localStorage';
 
-// Початкові дані опитувань
-const initialSurveys = [
-  { id: 1, title: 'Відгук про сервіс', desc: 'Оцініть якість нашого обслуговування', votes: 12 },
-  { id: 2, title: 'Технології 2026', desc: 'Які мови програмування ви вивчаєте?', votes: 45 }
+const surveys = [
+  { id: 1, title: 'Опитування №1', desc: 'Ваше ставлення до ШІ', votes: 10 },
+  { id: 2, title: 'Опитування №2', desc: 'Улюблена мова програмування', votes: 24 }
 ];
 
-// Завантаження даних або ініціалізація
-let surveys = LocalStorageManager.load('surveys') || initialSurveys;
-
-function renderSurveys() {
+function render() {
   const container = $('#main-content');
+  if (!container) return;
   clearElement(container);
-
-  surveys.forEach(survey => {
-    const col = createElement('div', ['col-md-6', 'col-lg-4']);
-    const card = createElement('div', ['card', 'h-100', 'shadow-sm']);
+  surveys.forEach(s => {
+    const card = createElement('div', ['card', 'mb-3', 'shadow-sm']);
     const body = createElement('div', ['card-body']);
-    
-    const title = createElement('h5', ['card-title']);
-    title.textContent = survey.title;
-    
-    const text = createElement('p', ['card-text']);
-    text.textContent = survey.desc;
-    
-    const badge = createElement('span', ['badge', 'bg-info', 'mb-3']);
-    badge.textContent = `Голосів: ${survey.votes}`;
-    
-    const btn = createElement('button', ['btn', 'btn-primary', 'w-100']);
-    btn.textContent = 'Пройти опитування';
-    
-    appendChildren(body, title, text, badge, btn);
+    body.innerHTML = `<h5>${s.title}</h5><p>${s.desc}</p><button class="btn btn-primary vote-btn">Голосувати (${s.votes})</button>`;
+
+    body.querySelector('.vote-btn').addEventListener('click', () => {
+      alert(`Ви проголосували за: ${s.title}`);
+    });
     appendChildren(card, body);
-    appendChildren(col, card);
-    appendChildren(container, col);
+    appendChildren(container, card);
   });
 }
-
-// Обробка події створення (приклад для Розділу 3)
-$('#create-survey-btn').addEventListener('click', () => {
-  alert('Функціонал створення буде реалізовано у Розділі 5!');
-});
-
-// Запуск рендерингу
-renderSurveys();
+render();
