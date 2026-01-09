@@ -1,106 +1,62 @@
 import './style.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import axios from 'axios'; // Бібліотека для HTTP-запитів (Розділ 6-7)
+import axios from 'axios'; // Встановлена бібліотека Axios (Розділ 6)
 import { createElement, appendChildren, clearElement, $ } from './utils/dom';
 
-/**
- * 4. СКЛАДНА СТРУКТУРА ДАНИХ
- * Повний початковий масив об'єктів
- */
 let surveysData = [
   {
-    id: 1, 
-    title: 'Мови програмування 2026', 
-    category: 'IT',
-    createdAt: '08.01.2026, 12:00',
-    description: 'Оберіть головну технологію, яку плануєте вивчати для роботи в індустрії.',
-    options: [
-      { id: 1, text: 'JavaScript', votes: 52 }, 
-      { id: 2, text: 'Python', votes: 38 }, 
-      { id: 3, text: 'TypeScript', votes: 21 }
-    ]
+    id: 1, title: 'Мови програмування 2026', category: 'IT',
+    description: 'Оберіть технологію, яку плануєте вивчати.',
+    options: [{ id: 1, text: 'JavaScript', votes: 52 }, { id: 2, text: 'Python', votes: 38 }]
   },
   {
-    id: 2, 
-    title: 'Якість сервісу підтримки', 
-    category: 'Сервіс',
-    createdAt: '08.01.2026, 15:30',
-    description: 'Будь ласка, оцініть рівень роботи нашої служби підтримки клієнтів за останній місяць.',
-    options: [
-      { id: 1, text: 'Відмінно', votes: 140 }, 
-      { id: 2, text: 'Задовільно', votes: 60 }, 
-      { id: 3, text: 'Погано', votes: 15 }
-    ]
+    id: 2, title: 'Якість сервісу', category: 'Сервіс',
+    description: 'Оцініть роботу нашої служби підтримки.',
+    options: [{ id: 1, text: 'Відмінно', votes: 140 }, { id: 2, text: 'Погано', votes: 15 }]
   },
   {
-    id: 3, 
-    title: 'Ефективний формат навчання', 
-    category: 'Освіта',
-    createdAt: '09.01.2026, 09:15',
-    description: 'Який метод засвоєння матеріалу є найбільш ефективним для вас в умовах 2026 року?',
-    options: [
-      { id: 1, text: 'Онлайн', votes: 95 }, 
-      { id: 2, text: 'Офлайн', votes: 45 }, 
-      { id: 3, text: 'Змішаний', votes: 30 }
-    ]
+    id: 3, title: 'Формат навчання', category: 'Освіта',
+    description: 'Який метод навчання є найбільш ефективним?',
+    options: [{ id: 1, text: 'Онлайн', votes: 95 }, { id: 2, text: 'Офлайн', votes: 45 }]
   }
 ];
 
-/**
- * 4. АНАЛІТИКА ТА РОЗРАХУНОК СУМИ (Метод .reduce)
- */
 function updateGlobalStats() {
-  const total = surveysData.reduce((acc, s) => {
-    const surveySum = s.options.reduce((sum, o) => sum + o.votes, 0);
-    return acc + surveySum;
-  }, 0);
+  const total = surveysData.reduce((acc, s) => acc + s.options.reduce((sum, o) => sum + o.votes, 0), 0);
   $('#total-stats').textContent = total;
 }
 
 /**
- * 2 & 4. РЕНДЕРИНГ ТА ГЕНЕРАЦІЯ ІНТЕРФЕЙСУ
+ * Рендеринг з використанням адаптивної сітки Bootstrap
  */
 function render(data) {
   const container = $('#main-content');
+  if (!container) return;
   clearElement(container);
 
-  if (data.length === 0) {
-    container.innerHTML = '<div class="col-12 text-center text-muted h4 mt-5 py-5">Нічого не знайдено...</div>';
-    return;
-  }
-
   data.forEach(survey => {
-    // Адаптивна сітка Bootstrap: 3 картки в ряд
+    // Класи col-12, col-md-6, col-lg-4 забезпечують адаптивність (Розділ 6)
     const col = createElement('div', ['col-12', 'col-md-6', 'col-lg-4']);
+    // Компонент Card (Розділ 6)
     const card = createElement('div', ['card', 'h-100', 'shadow-sm', 'p-2', 'bg-white']);
-    const body = createElement('div', ['card-body', 'p-4']);
+    const body = createElement('div', ['card-body']);
     
     body.innerHTML = `
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="badge bg-primary-subtle text-primary px-3 py-2">${survey.category}</span>
-        <small class="text-muted" style="font-size: 0.75rem;">${survey.createdAt || 'Щойно'}</small>
-      </div>
-      <h5 class="card-title fw-bold mb-3 text-dark">${survey.title}</h5>
+      <div class="mb-2"><span class="badge bg-primary-subtle text-primary">${survey.category}</span></div>
+      <h5 class="card-title fw-bold text-dark">${survey.title}</h5>
       <p class="card-text text-muted small mb-4">${survey.description}</p>
     `;
 
-    const optionsContainer = createElement('div', ['d-grid', 'gap-2']);
-    
-    // Динамічне створення кнопок (Розділ 5)
+    const optList = createElement('div', ['d-grid', 'gap-2']);
     survey.options.forEach(opt => {
-      const btn = createElement('button', ['btn', 'btn-outline-primary', 'py-2', 'd-flex', 'justify-content-between', 'align-items-center']);
-      btn.innerHTML = `<span>${opt.text}</span> <span class="badge bg-primary rounded-pill px-2">${opt.votes}</span>`;
-      
-      // Обробка голосування
-      btn.onclick = () => {
-        opt.votes++;
-        updateGlobalStats();
-        render(data);
-      };
-      appendChildren(optionsContainer, btn);
+      // Компонент Button (Розділ 6)
+      const btn = createElement('button', ['btn', 'btn-outline-primary', 'btn-sm', 'd-flex', 'justify-content-between']);
+      btn.innerHTML = `<span>${opt.text}</span> <span class="badge bg-primary rounded-pill">${opt.votes}</span>`;
+      btn.onclick = () => { opt.votes++; updateGlobalStats(); render(data); };
+      appendChildren(optList, btn);
     });
     
-    appendChildren(body, optionsContainer);
+    appendChildren(body, optList);
     appendChildren(card, body);
     appendChildren(col, card);
     appendChildren(container, col);
@@ -108,90 +64,44 @@ function render(data) {
 }
 
 /**
- * 7. ВЗАЄМОДІЯ З API ТА ОБРОБКА JSON (Fetch/Axios)
+ * Асинхронний запит до API за допомогою Axios (Розділ 6)
  */
-async function loadSurveysFromApi() {
+async function loadDataFromApi() {
   try {
-    // Асинхронний запит до зовнішнього сервера
     const response = await axios.get('https://677f805a0476123f76a6cf3a.mockapi.io/surveys/surveys');
-    
-    // Якщо дані отримано — оновлюємо систему
     if (response.data && response.data.length > 0) {
       surveysData = response.data;
-      console.log('Дані успішно синхронізовано з хмарою');
       render(surveysData);
       updateGlobalStats();
     }
   } catch (error) {
-    console.warn('Сервер не відповідає. Використовуються вбудовані дані (Offline mode).');
+    console.warn('Локальний режим: сервер не відповів');
     render(surveysData);
   }
 }
 
-/**
- * 5. ФОРМИ ТА ВАЛІДАЦІЯ ТЕКСТУ (.split / .trim)
- */
-function createNewSurvey(title, desc, category, optStr) {
-  // Валідація полів
-  if (!title.trim() || !optStr.trim()) {
-    alert("Будь ласка, заповніть назву та хоча б один варіант відповіді!");
-    return;
-  }
-
-  // Робота з рядками: перетворення в масив варіантів
-  const options = optStr.split(',')
-    .map((text, index) => ({
-      id: index + 1,
-      text: text.trim(),
-      votes: 0
-    }))
-    .filter(opt => opt.text.length > 0);
-
-  // Додавання нового об'єкта
-  surveysData.push({
-    id: Date.now(),
-    title: title.trim(),
-    description: desc.trim(),
-    category: category,
-    createdAt: new Date().toLocaleString('uk-UA'),
-    options: options
-  });
-
-  updateGlobalStats();
-  render(surveysData);
-}
-
-// Управління модальним вікном
+// Ініціалізація
 const bootstrapModal = new bootstrap.Modal($('#surveyModal'));
 $('#create-survey-btn').onclick = () => bootstrapModal.show();
 
 $('#save-survey-btn').onclick = () => {
   const title = $('#new-title').value;
-  const desc = $('#new-desc').value;
-  const cat = $('#new-category').value;
   const opts = $('#new-options').value;
+  if (!title.trim() || !opts.trim()) return alert("Заповніть назву та варіанти!");
 
-  createNewSurvey(title, desc, cat, opts);
-
-  // Очистка полів
-  $('#new-title').value = ''; 
-  $('#new-desc').value = ''; 
-  $('#new-options').value = '';
+  const options = opts.split(',').map((t, i) => ({ id: i + 1, text: t.trim(), votes: 0 })).filter(o => o.text);
+  surveysData.push({ id: Date.now(), title, description: $('#new-desc').value, category: $('#new-category').value, options });
+  
+  updateGlobalStats(); render(surveysData);
   bootstrapModal.hide();
+  $('#new-title').value = ''; $('#new-options').value = ''; $('#new-desc').value = '';
 };
 
-/**
- * 4. ФІЛЬТРАЦІЯ ТА ПОШУК (.filter)
- */
 $('#search-input').oninput = (e) => {
-  const query = e.target.value.toLowerCase();
-  const filtered = surveysData.filter(s => 
-    s.title.toLowerCase().includes(query) || 
-    s.category.toLowerCase().includes(query)
-  );
-  render(filtered);
+  const q = e.target.value.toLowerCase();
+  render(surveysData.filter(s => s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)));
 };
 
-// СТАРТ ЗАСТОСУНКУ
-loadSurveysFromApi(); // Спробувати завантажити дані з мережі
-updateGlobalStats();  // Початковий розрахунок статистики
+// Запуск завантаження
+loadDataFromApi();
+updateGlobalStats();
