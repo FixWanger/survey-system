@@ -6,23 +6,10 @@
   <title>Survey System — Варіант 19</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
-    /* ПРИМУСОВЕ ВИПРАВЛЕННЯ ВЕРСТКИ */
-    body { 
-      background-color: #f8f9fa; 
-      margin: 0; 
-      padding: 0; 
-      display: block !important; /* Скидаємо будь-які флекси */
-    }
-    #app { 
-      display: block !important; /* Навігація буде ТІЛЬКИ зверху */
-      width: 100%;
-    }
-    .card { 
-      border: none; 
-      border-radius: 12px; 
-      transition: 0.3s; 
-      box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
-    }
+    /* Фіксація вертикальної структури */
+    body { background-color: #f8f9fa; margin: 0; padding: 0; display: block !important; }
+    #app { display: block !important; width: 100%; }
+    .card { border: none; border-radius: 12px; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
     .card:hover { transform: translateY(-5px); }
     .container-fluid { width: 100% !important; max-width: 100% !important; }
     #loader { display: none; }
@@ -43,15 +30,13 @@
     <div class="container-fluid px-md-5">
       <div class="card mb-4 text-center bg-white shadow-sm">
         <div class="card-body py-4">
-          <h6 class="text-muted text-uppercase small fw-bold mb-2">Загальна статистика</h6>
+          <h6 class="text-muted text-uppercase small fw-bold mb-2">Статистика голосів</h6>
           <div class="display-5 fw-bold text-primary" id="total-stats">0</div>
         </div>
       </div>
 
       <div id="loader" class="text-center my-5">
-        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
-          <span class="visually-hidden">Завантаження...</span>
-        </div>
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
         <p class="mt-2 text-muted fw-bold">Отримання даних із сервера...</p>
       </div>
 
