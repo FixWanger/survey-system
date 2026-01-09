@@ -1,120 +1,223 @@
 import './style.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import axios from 'axios';
+import axios from 'axios'; // Бібліотека для HTTP-запитів
 import { createElement, appendChildren, clearElement, $ } from './utils/dom';
 
+// Константа для API
 const API_URL = 'https://677f805a0476123f76a6cf3a.mockapi.io/surveys/surveys';
 
-// Базові дані (fallback)
+/**
+ * 4. СКЛАДНА СТРУКТУРА ДАНИХ (МАСИВ ОБ'ЄКТІВ)
+ * Розширено до 5 елементів для демонстрації пагінації
+ */
 let surveysData = [
-  { id: 1, title: 'Мови програмування 2026', category: 'IT', description: 'Оберіть технологію...', options: [{id: 1, text: 'JavaScript', votes: 52}, {id: 2, text: 'Python', votes: 38}] },
-  { id: 2, title: 'Якість сервісу', category: 'Сервіс', description: 'Оцініть підтримку...', options: [{id: 1, text: 'Відмінно', votes: 140}, {id: 2, text: 'Погано', votes: 15}] },
-  { id: 3, title: 'Формат навчання', category: 'Освіта', description: 'Офлайн чи онлайн?', options: [{id: 1, text: 'Онлайн', votes: 95}, {id: 2, text: 'Офлайн', votes: 45}] }
+  {
+    id: 1, 
+    title: 'Мови програмування 2026', 
+    category: 'IT',
+    createdAt: '08.01.2026, 12:00',
+    description: 'Оберіть головну технологію, яку плануєте вивчати для професійного розвитку в ІТ-індустрії.',
+    options: [{ id: 1, text: 'JavaScript', votes: 52 }, { id: 2, text: 'Python', votes: 38 }, { id: 3, text: 'TypeScript', votes: 21 }]
+  },
+  {
+    id: 2, 
+    title: 'Якість сервісу підтримки', 
+    category: 'Сервіс',
+    createdAt: '08.01.2026, 15:30',
+    description: 'Будь ласка, оцініть рівень роботи нашої служби підтримки клієнтів за останній квартал.',
+    options: [{ id: 1, text: 'Відмінно', votes: 140 }, { id: 2, text: 'Задовільно', votes: 60 }, { id: 3, text: 'Погано', votes: 15 }]
+  },
+  {
+    id: 3, 
+    title: 'Ефективний формат навчання', 
+    category: 'Освіта',
+    createdAt: '09.01.2026, 09:15',
+    description: 'Який метод засвоєння матеріалу є найбільш продуктивним для вас сьогодні?',
+    options: [{ id: 1, text: 'Онлайн', votes: 95 }, { id: 2, text: 'Офлайн', votes: 45 }, { id: 3, text: 'Змішаний', votes: 30 }]
+  },
+  {
+    id: 4, 
+    title: 'Вибір операційної системи', 
+    category: 'IT',
+    createdAt: '10.01.2026, 10:00',
+    description: 'Яка ОС є вашим основним робочим інструментом у цьому році?',
+    options: [{ id: 1, text: 'Windows', votes: 210 }, { id: 2, text: 'macOS', votes: 120 }, { id: 3, text: 'Linux', votes: 85 }]
+  },
+  {
+    id: 5, 
+    title: 'Популярність мобільних застосунків', 
+    category: 'Сервіс',
+    createdAt: '10.01.2026, 14:20',
+    description: 'Оцініть зручність використання нашого нового мобільного клієнта.',
+    options: [{ id: 1, text: 'Дуже зручно', votes: 300 }, { id: 2, text: 'Нормально', votes: 50 }, { id: 3, text: 'Незручно', votes: 10 }]
+  }
 ];
 
+// 9. ПАРАМЕТРИ ПАГІНАЦІЇ
+const limit = 3; // Кількість карток на сторінці
+let currentPage = 1;
+
+/**
+ * 4. АНАЛІТИКА (Метод .reduce)
+ */
 function updateGlobalStats() {
   const total = surveysData.reduce((acc, s) => acc + s.options.reduce((sum, o) => sum + o.votes, 0), 0);
-  $('#total-stats').textContent = total;
+  const statsElement = $('#total-stats');
+  if (statsElement) statsElement.textContent = total;
 }
 
+/**
+ * 2, 4, 6 & 9. РЕНДЕРИНГ З ПАГІНАЦІЄЮ
+ */
 function render(data) {
   const container = $('#main-content');
   if (!container) return;
   clearElement(container);
 
-  if (data.length === 0) {
-    container.innerHTML = '<div class="col-12 text-center py-5"><h3 class="text-muted">Результати відсутні</h3></div>';
-    return;
+  // Розрахунок сторінок для Розділу 9
+  const totalPages = Math.ceil(data.length / limit);
+  if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+
+  // Отримання частини масиву через .slice()
+  const startIndex = (currentPage - 1) * limit;
+  const paginatedItems = data.slice(startIndex, startIndex + limit);
+
+  if (paginatedItems.length === 0) {
+    container.innerHTML = '<div class="col-12 text-center py-5"><h3>Нічого не знайдено</h3></div>';
   }
 
-  data.forEach(survey => {
+  paginatedItems.forEach(survey => {
     const col = createElement('div', ['col-12', 'col-md-6', 'col-lg-4']);
-    const card = createElement('div', ['card', 'h-100', 'shadow-sm', 'p-2', 'bg-white']);
-    const body = createElement('div', ['card-body']);
+    const card = createElement('div', ['card', 'h-100', 'shadow-sm', 'p-2', 'bg-white', 'border-0']);
+    const body = createElement('div', ['card-body', 'p-4']);
+    
     body.innerHTML = `
-      <div class="mb-2"><span class="badge bg-primary-subtle text-primary">${survey.category}</span></div>
-      <h5 class="card-title fw-bold text-dark">${survey.title}</h5>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="badge bg-primary-subtle text-primary px-3 py-2 border border-primary-subtle">${survey.category}</span>
+        <small class="text-muted" style="font-size: 0.75rem;">${survey.createdAt || 'Щойно'}</small>
+      </div>
+      <h5 class="card-title fw-bold mb-3 text-dark">${survey.title}</h5>
       <p class="card-text text-muted small mb-4">${survey.description}</p>
     `;
-    const optList = createElement('div', ['d-grid', 'gap-2']);
+
+    const optionsContainer = createElement('div', ['d-grid', 'gap-2']);
     survey.options.forEach(opt => {
-      const btn = createElement('button', ['btn', 'btn-outline-primary', 'btn-sm', 'd-flex', 'justify-content-between']);
-      btn.innerHTML = `<span>${opt.text}</span> <span class="badge bg-primary rounded-pill">${opt.votes}</span>`;
+      const btn = createElement('button', ['btn', 'btn-outline-primary', 'py-2', 'd-flex', 'justify-content-between', 'align-items-center']);
+      btn.innerHTML = `<span>${opt.text}</span> <span class="badge bg-primary rounded-pill px-2">${opt.votes}</span>`;
       btn.onclick = () => { opt.votes++; updateGlobalStats(); render(data); };
-      appendChildren(optList, btn);
+      appendChildren(optionsContainer, btn);
     });
-    appendChildren(body, optList);
+    
+    appendChildren(body, optionsContainer);
     appendChildren(card, body);
     appendChildren(col, card);
     appendChildren(container, col);
   });
+
+  // Оновлення кнопок пагінації (Розділ 9)
+  const pageInfo = $('#page-info');
+  if (pageInfo) pageInfo.textContent = `Сторінка ${currentPage} з ${totalPages || 1}`;
+  
+  const prevBtn = $('#prev-btn');
+  const nextBtn = $('#next-btn');
+  if (prevBtn) prevBtn.disabled = (currentPage === 1);
+  if (nextBtn) nextBtn.disabled = (currentPage === totalPages || totalPages === 0);
 }
 
 /**
- * 8. ОБРОБКА ПОМИЛОК МЕРЕЖІ (try/catch)
+ * 7 & 8. ВЗАЄМОДІЯ З API ТА ОБРОБКА ПОМИЛОК (try/catch)
  */
 async function loadData() {
   const loader = $('#loader');
-  loader.style.display = 'block';
+  if (loader) loader.style.display = 'block';
+
   try {
-    const response = await axios.get(API_URL); // GET запит
-    if (response.data.length > 0) surveysData = response.data;
+    // GET запит через Axios
+    const response = await axios.get(API_URL);
+    if (response.data && response.data.length > 0) {
+      surveysData = response.data;
+      console.log('Дані успішно отримано з API');
+    }
+  } catch (error) {
+    // Обробка мережевої помилки (Розділ 8)
+    console.warn(`[Network Error] Помилка: ${error.message}. Використовуємо локальний масив.`);
+  } finally {
+    if (loader) loader.style.display = 'none';
     render(surveysData);
     updateGlobalStats();
-  } catch (error) {
-    // Обробка мережевої помилки (наприклад, 404 як на вашому скріншоті)
-    console.warn(`[Network Error] Сервер не відповідає: ${error.message}`);
-    render(surveysData); //fallback
-  } finally {
-    loader.style.display = 'none';
   }
 }
 
 /**
- * 8. ВАЛІДАЦІЯ ТА ОБРОБКА ПОМИЛОК ВВОДУ
+ * 5, 7 & 8. ВАЛІДАЦІЯ ТА POST-ЗАПИТ
  */
+async function addNewSurvey(newObj) {
+  try {
+    // POST запит на сервер
+    const response = await axios.post(API_URL, newObj);
+    if (response.status === 201) {
+      surveysData.unshift(response.data);
+      console.log('Запис успішно створено на сервері');
+    }
+  } catch (err) {
+    console.error('Помилка при збереженні:', err.message);
+    // Додаємо локально, якщо сервер не відповідає
+    surveysData.unshift({ id: Date.now(), ...newObj, createdAt: new Date().toLocaleString('uk-UA') });
+  } finally {
+    currentPage = 1;
+    updateGlobalStats();
+    render(surveysData);
+  }
+}
+
+// Події пагінації
+if ($('#prev-btn')) {
+  $('#prev-btn').onclick = () => { if (currentPage > 1) { currentPage--; render(surveysData); } };
+}
+if ($('#next-btn')) {
+  $('#next-btn').onclick = () => { 
+    const totalPages = Math.ceil(surveysData.length / limit);
+    if (currentPage < totalPages) { currentPage++; render(surveysData); } 
+  };
+}
+
+// Події форми (Розділ 5 & 8)
+const modal = new bootstrap.Modal($('#surveyModal'));
+$('#create-survey-btn').onclick = () => modal.show();
+
 $('#save-survey-btn').onclick = async () => {
   const title = $('#new-title').value;
   const opts = $('#new-options').value;
 
-  // Валідація: перевірка на пусті рядки
+  // Валідація (Розділ 8)
   if (!title.trim() || !opts.trim()) {
-    alert("Помилка: назва та варіанти не можуть бути порожніми!");
+    alert("Помилка: Назва та варіанти не можуть бути порожніми!");
     return;
   }
 
-  const options = opts.split(',').map((t, i) => ({ id: i + 1, text: t.trim(), votes: 0 })).filter(o => o.text);
-  
-  try {
-    const response = await axios.post(API_URL, {
-      title: title.trim(),
-      description: $('#new-desc').value,
-      category: $('#new-category').value,
-      options: options
-    });
-    if (response.status === 201) {
-      surveysData.push(response.data);
-      render(surveysData);
-      updateGlobalStats();
-    }
-  } catch (err) {
-    console.error("Не вдалося зберегти на сервері");
-    // Локальний режим
-    surveysData.push({ id: Date.now(), title, description: $('#new-desc').value, category: $('#new-category').value, options });
-    render(surveysData);
-    updateGlobalStats();
-  }
-  bootstrap.Modal.getInstance($('#surveyModal')).hide();
+  const options = opts.split(',')
+    .map((t, i) => ({ id: i + 1, text: t.trim(), votes: 0 }))
+    .filter(o => o.text.length > 0);
+
+  const newSurvey = {
+    title: title.trim(),
+    description: $('#new-desc').value.trim(),
+    category: $('#new-category').value,
+    options: options
+  };
+
+  await addNewSurvey(newSurvey);
+  modal.hide();
   $('#new-title').value = ''; $('#new-options').value = ''; $('#new-desc').value = '';
 };
 
-const modal = new bootstrap.Modal($('#surveyModal'));
-$('#create-survey-btn').onclick = () => modal.show();
-
+// Пошук
 $('#search-input').oninput = (e) => {
   const q = e.target.value.toLowerCase();
-  render(surveysData.filter(s => s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)));
+  currentPage = 1;
+  const filtered = surveysData.filter(s => s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q));
+  render(filtered);
 };
 
-// Запуск
+// СТАРТ
 loadData();
