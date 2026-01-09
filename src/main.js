@@ -1,55 +1,51 @@
 import './style.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import axios from 'axios'; // Встановлена бібліотека Axios (Розділ 6)
+import axios from 'axios'; //
 import { createElement, appendChildren, clearElement, $ } from './utils/dom';
 
-let surveysData = [
-  {
-    id: 1, title: 'Мови програмування 2026', category: 'IT',
-    description: 'Оберіть технологію, яку плануєте вивчати.',
-    options: [{ id: 1, text: 'JavaScript', votes: 52 }, { id: 2, text: 'Python', votes: 38 }]
-  },
-  {
-    id: 2, title: 'Якість сервісу', category: 'Сервіс',
-    description: 'Оцініть роботу нашої служби підтримки.',
-    options: [{ id: 1, text: 'Відмінно', votes: 140 }, { id: 2, text: 'Погано', votes: 15 }]
-  },
-  {
-    id: 3, title: 'Формат навчання', category: 'Освіта',
-    description: 'Який метод навчання є найбільш ефективним?',
-    options: [{ id: 1, text: 'Онлайн', votes: 95 }, { id: 2, text: 'Офлайн', votes: 45 }]
-  }
-];
+const API_URL = 'https://677f805a0476123f76a6cf3a.mockapi.io/surveys/surveys';
 
+let surveysData = [];
+
+/**
+ * 4. РОЗРАХУНОК СТАТИСТИКИ
+ */
 function updateGlobalStats() {
   const total = surveysData.reduce((acc, s) => acc + s.options.reduce((sum, o) => sum + o.votes, 0), 0);
   $('#total-stats').textContent = total;
 }
 
 /**
- * Рендеринг з використанням адаптивної сітки Bootstrap
+ * РЕНДЕРИНГ ТА ОБРОБКА СТАНУ "НЕМАЄ РЕЗУЛЬТАТІВ"
  */
 function render(data) {
   const container = $('#main-content');
   if (!container) return;
   clearElement(container);
 
+  // Стан: "Немає результатів"
+  if (data.length === 0) {
+    container.innerHTML = `
+      <div class="col-12 text-center py-5">
+        <h3 class="text-muted">Записи відсутні або нічого не знайдено</h3>
+      </div>
+    `;
+    return;
+  }
+
   data.forEach(survey => {
-    // Класи col-12, col-md-6, col-lg-4 забезпечують адаптивність (Розділ 6)
     const col = createElement('div', ['col-12', 'col-md-6', 'col-lg-4']);
-    // Компонент Card (Розділ 6)
     const card = createElement('div', ['card', 'h-100', 'shadow-sm', 'p-2', 'bg-white']);
     const body = createElement('div', ['card-body']);
     
     body.innerHTML = `
       <div class="mb-2"><span class="badge bg-primary-subtle text-primary">${survey.category}</span></div>
-      <h5 class="card-title fw-bold text-dark">${survey.title}</h5>
+      <h5 class="card-title fw-bold">${survey.title}</h5>
       <p class="card-text text-muted small mb-4">${survey.description}</p>
     `;
 
     const optList = createElement('div', ['d-grid', 'gap-2']);
     survey.options.forEach(opt => {
-      // Компонент Button (Розділ 6)
       const btn = createElement('button', ['btn', 'btn-outline-primary', 'btn-sm', 'd-flex', 'justify-content-between']);
       btn.innerHTML = `<span>${opt.text}</span> <span class="badge bg-primary rounded-pill">${opt.votes}</span>`;
       btn.onclick = () => { opt.votes++; updateGlobalStats(); render(data); };
@@ -64,36 +60,69 @@ function render(data) {
 }
 
 /**
- * Асинхронний запит до API за допомогою Axios (Розділ 6)
+ * 7. HTTP-ЗАПИТ ТИПУ GET ТА ОБРОБКА СТАНІВ
  */
-async function loadDataFromApi() {
+async function loadData() {
+  const loader = $('#loader');
+  const container = $('#main-content');
+  
+  // 1. Стан: "Завантаження"
+  loader.style.display = 'block';
+  clearElement(container);
+
   try {
-    const response = await axios.get('https://677f805a0476123f76a6cf3a.mockapi.io/surveys/surveys');
-    if (response.data && response.data.length > 0) {
-      surveysData = response.data;
+    const response = await axios.get(API_URL); // GET запит
+    surveysData = response.data;
+    render(surveysData);
+    updateGlobalStats();
+  } catch (error) {
+    // 2. Стан: "Помилка запиту"
+    container.innerHTML = `
+      <div class="col-12 text-center py-5">
+        <div class="alert alert-danger shadow-sm">Помилка з'єднання: Сервер недоступний (${error.message})</div>
+      </div>
+    `;
+  } finally {
+    loader.style.display = 'none'; // Приховуємо спінер
+  }
+}
+
+/**
+ * 7. HTTP-ЗАПИТ ТИПУ POST (ДОДАВАННЯ НА СЕРВЕР)
+ */
+async function addNewSurvey(newObj) {
+  try {
+    const response = await axios.post(API_URL, newObj); // POST запит
+    if (response.status === 201) {
+      surveysData.push(response.data);
       render(surveysData);
       updateGlobalStats();
     }
   } catch (error) {
-    console.warn('Локальний режим: сервер не відповів');
-    render(surveysData);
+    alert("Не вдалося зберегти опитування на сервері!");
   }
 }
 
-// Ініціалізація
-const bootstrapModal = new bootstrap.Modal($('#surveyModal'));
-$('#create-survey-btn').onclick = () => bootstrapModal.show();
+// Ініціалізація та події
+const modal = new bootstrap.Modal($('#surveyModal'));
+$('#create-survey-btn').onclick = () => modal.show();
 
-$('#save-survey-btn').onclick = () => {
+$('#save-survey-btn').onclick = async () => {
   const title = $('#new-title').value;
   const opts = $('#new-options').value;
-  if (!title.trim() || !opts.trim()) return alert("Заповніть назву та варіанти!");
+  if (!title.trim() || !opts.trim()) return alert("Заповніть поля!");
 
   const options = opts.split(',').map((t, i) => ({ id: i + 1, text: t.trim(), votes: 0 })).filter(o => o.text);
-  surveysData.push({ id: Date.now(), title, description: $('#new-desc').value, category: $('#new-category').value, options });
   
-  updateGlobalStats(); render(surveysData);
-  bootstrapModal.hide();
+  const newObj = {
+    title: title.trim(),
+    description: $('#new-desc').value,
+    category: $('#new-category').value,
+    options: options
+  };
+
+  await addNewSurvey(newObj); // Виклик POST запиту
+  modal.hide();
   $('#new-title').value = ''; $('#new-options').value = ''; $('#new-desc').value = '';
 };
 
@@ -102,6 +131,5 @@ $('#search-input').oninput = (e) => {
   render(surveysData.filter(s => s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)));
 };
 
-// Запуск завантаження
-loadDataFromApi();
-updateGlobalStats();
+// Запуск
+loadData();
